@@ -1,131 +1,120 @@
-![Yongwrt for Xiaomi AX3000 V1 / V2](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
+![Yongwrt for Redmi AX3000 (RA81)](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
 
-# Yongwrt for Xiaomi AX3000 V1 / V2
+# Yongwrt for Redmi AX3000 (RA81)
 
 [简体中文](README.md) | [繁體中文](README.zh-TW.md) | **English**
 
-Yongwrt firmware source for the Xiaomi AX3000 (RA80 / RA80V2, IPQ5018), based on the [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 branch (upstream commit `3a0f609352e0`). The original ImmortalWrt readme is in [README-ImmortalWrt.md](README-ImmortalWrt.md).
+Yongwrt firmware source for the Redmi AX3000 (RA81, IPQ5018), based on the [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 branch (upstream commit `3a0f609352e0`). The original ImmortalWrt readme is in [README-ImmortalWrt.md](README-ImmortalWrt.md).
 
 This repository holds the firmware source only. It does not include U-Boot.
 
-**Firmware downloads: <https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/releases/latest>**
+**Firmware downloads: <https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81/releases/latest>**
 
-**Flashing guide: <https://www.getpicion.com/archives/3856>**
+**Flashing guide (Chinese): <https://www.getpicion.com/archives/5106>**
 
-## V1 or V2?
+## Read this first
 
-V1 and V2 use different switch chips, so **their firmware is not interchangeable**. Check the system version in the stock web admin: model **RA80** is V1, **RA80V2** is V2.
+- There is only a **big-partition build** (`xiaomi_redmi-ax3000-ubootmod`): the system partition grows from the stock 36 MiB to 117.5 MiB. Flash the custom U-Boot and the big partition table from the guide first. **It cannot be flashed on the stock partition table.**
+- Tested on **one unit with the M81 board** (ESMT F50D1G41LB flash). The M79 board has not been tested.
+- There is a normal build and an NSS build, see below.
+- Back up every partition before flashing. Going back to stock was not tested on the test unit.
 
-| | V1 (RA80) | V2 (RA80V2) |
-| --- | --- | --- |
-| SoC | Qualcomm IPQ5018, dual-core Cortex-A53 | same |
-| RAM / flash | 256 MiB / 128 MiB NAND | same |
-| Switch | Qualcomm QCA8337 | Motorcomm YT9215S |
-| Wireless | IPQ5018 2.4 GHz + QCN6122 5 GHz (ath11k) | same |
-| Ports | WAN + LAN1-3, all gigabit | same |
-| LEDs | system / network, white and yellow each | system / network, white and orange each |
-| Image names | `*-xiaomi_ax3000-v1-*` | `*-xiaomi_ax3000-v2-*` |
+| Item | Spec |
+| --- | --- |
+| SoC | Qualcomm IPQ5018, 2x Cortex-A53, 1.0 GHz |
+| RAM / flash | 256 MiB / 128 MiB NAND |
+| Switch | Qualcomm QCA8337 |
+| Wi-Fi | IPQ5018 2.4 GHz + QCN6122 5 GHz (ath11k) |
+| Ports | WAN + LAN1-3, all gigabit |
 
 ## Changes
 
-- **Device support**: `ipq5018-ax3000.dtsi` with `ipq5018-ax3000-v1.dts` / `-v2.dts`, UBI layout. The first-install image comes as `factory-kernel.ubi` plus `factory-rootfs.ubi`.
-- **V2 switch**: a new Motorcomm YT921x DSA driver. WAN uses its own second CPU conduit instead of sharing bandwidth with the LAN ports.
-- **Switch reset**: the device tree now uses `reset-delay-us` / `reset-post-delay-us`, the names the MDIO bus reads, so the switch really gets reset at boot (10 ms low, 50 ms settle).
-- **Ports and MACs**: WAN takes its own MAC address from ART instead of sharing the LAN one. The V1 ART holds only two MACs, so only ART offsets 0 and 6 are used.
-- **Wireless**: new `ipq-wifi-xiaomi_ax3000-v1` / `-v2` board data, each taken from that version's own stock files (the two have different PA calibration and cannot be swapped).
-- **256 MiB RAM**: smaller ath11k data path rings; zram swap on by default.
-- **V1**: fixed console pins and buttons, added the fourth LED. On both versions the WAN LED follows the WAN port.
-- **NAND**: falls back to 4-bit ECC on flash with a small OOB (the W25N01GW in some newer V2 units).
-- **U-Boot environment**: `fw_printenv` / `fw_setenv` detect the environment size automatically.
+- **Device support**: the RA81 (M81 board) is the same board as the Xiaomi AX3000 V1, so `ipq5018-redmi-ax3000-ubootmod.dts` includes the V1 device tree and only changes the partitions and the Wi-Fi calibration name. The image is `xiaomi_redmi-ax3000-ubootmod` (117.5 MiB rootfs, one UBI).
+- **Wi-Fi**: new `ipq-wifi-xiaomi_redmi-ax3000` board data taken from the stock files; calibration data is read from ART.
+- **MAC addresses**: LAN and WAN use the factory addresses from ART, but **swapped compared with stock**. Keep this in mind if your ISP binds the line to a MAC.
+- **Upgrades**: `sysupgrade` writes the single UBI in place; `fw_printenv` / `fw_setenv` work.
+- **Flash**: chips with only 64 bytes of OOB fall back to 4-bit ECC.
+- **256 MiB of RAM**: smaller ath11k datapath rings; zram swap on by default.
+- **FullCone NAT**: a firewall reload no longer drops conntrack notifiers registered by other modules. Patch by fabio ([#1](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1)).
 - **Default hostname**: Yongwrt.
-- **Kernel module feed**: a new `CONFIG_KMODS_REPO` option points the image's kmods feed at a self-hosted repository, see below.
-- **Multicast isolation (V2)**: IGMP and MLD frames on the YT9215S no longer bypass port isolation. Before, reports from LAN devices left through the WAN port and multicast queries from the WAN side reached the LAN ports. Ordinary broadcast and multicast data was already isolated.
-- **FullCone NAT**: a firewall reload no longer removes the conntrack notifier another module (such as the NSS ECM) registered. Patch by fabio ([#1](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1)).
+- **Kernel module feed**: the `CONFIG_KMODS_REPO` option points the image's kmods feed at a self-hosted repository, see below.
 
-The tree also carries the same author's changes for other qualcommax devices (AX1800, AX6000, Redmi AX5400, CMCC MR3000D-CI and others). They share kernel patches with the AX3000, so they are kept.
+The tree also carries the same author's changes for other qualcommax devices. They share kernel patches with the RA81, so they are kept.
 
-## Test results
+## Normal and NSS builds
 
-Both V1 and V2 were flashed and tested (V2 on 2026-12-07, V1 on 2026-12-15) on the same internet line (about 400/45 Mbps):
+The NSS build hands wired forwarding and both Wi-Fi bands to the NSS network processor inside the IPQ5018. Its source is in the [`nss` branch](https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81/tree/nss), based on fabio's [NSS port](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1) for the Xiaomi AX3000.
 
-| Speed test (down / up, Mbps) | V1 | V2 |
+| Item | Normal | NSS |
 | --- | --- | --- |
-| Wired | 386.10 / 47.71 | 406.18 / 45.33 |
-| 5 GHz | 202.81 / 45.00 (297.66 / 44.80 at 2 m) | 350.59 / 45.18 |
-| 2.4 GHz | 85.58 / 45.19 (132.34 / 42.60 at 2 m) | 105.45 / 38.80 |
+| Forwarding | CPU + kernel flow offload | NSS 12.5 + ECM |
+| Free RAM after boot | about 49 MB | about 33 MB |
+| Image names | `*-ubootmod-squashfs-*` | `*-ubootmod-nss-squashfs-*` |
+| Good for | stability, many add-ons | fast lines, many Wi-Fi clients, spare CPU |
 
-The two units were not tested on the same day or at the same spot, so the wireless numbers only compare roughly.
+Notes on the NSS build:
 
-Both passed the acceptance checks: WAN came up at 1 Gbps on each of 3 cold boots; holding the reset button for 10 seconds restores the defaults; `sysupgrade` keeping settings works.
+- It turns flow offload off and accelerates through ECM. If you go back to the normal build and keep settings, flow offload stays off; turn it back on under Network → Firewall if you want it.
+- Bridges with VLAN filtering are not supported. Use the normal build if you need VLANs.
+- PPPoE has not been tested.
+- Its kernel modules are a separate set from the normal build's; the image is already configured for them.
 
-## NSS build (optional)
+## Tested
 
-The V1 and the V2 each also have an NSS build: wired forwarding and both Wi-Fi bands are handed to the NSS network processor in the IPQ5018, so the router CPU has almost nothing to do. The V1 and V2 NSS images are **not interchangeable** either.
+Flashed and tested on 2026-12-25 and 26.
 
-The source is on the [`nss` branch](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/tree/nss), based on [#1](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1) by fabio. On top of it: the usual wireless defaults are kept (country CN, 5 GHz at 80 MHz), the 1200/1296 MHz overclock is dropped, and the NSS memory reservation only applies to the NSS build. The V1's QCA8337 switch uses an 802.1Q tagging mode (`qca-8021q`) to hand each port to NSS; the tagger is ported from [kuncy7's openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma/tree/c3po-tag-8021q).
+- **Normal build**: four gigabit ports, both radios, `fw_printenv`, a `sysupgrade` that keeps settings and the online package feeds all work; about 10 hours of uptime without a crash. The phone dropped off 2.4 GHz twice during testing, cause unknown.
+- **NSS build**: wired and both radios run through NSS; reboot and firewall reload work, no crashes. **It has not had a long run yet.**
 
-| | Standard build | NSS build |
+Test setup: China Mobile 300/50 Mbps broadband. Wired is a PC downloading through the router's NAT. Wi-Fi is a Nothing Phone 3a exchanging data with a wired PC on the LAN, 5 GHz at 80 MHz and 2.4 GHz at 20 MHz, average of 3 runs.
+
+| Mbps | Normal | NSS |
 | --- | --- | --- |
-| Wired NAT | Kernel forwarding + software flow offload | NSS 12.5 + ECM acceleration, PPPoE included |
-| Wireless | Kernel forwarding | ath11k NSS offload (2.4 GHz and 5 GHz) |
-| Free memory after boot (V2) | About 45 MiB | About 35 MiB |
-| Image file names | `*-xiaomi_ax3000-v1-*`<br>`*-xiaomi_ax3000-v2-*` | `*-xiaomi_ax3000-v1-nss-*`<br>`*-xiaomi_ax3000-v2-nss-*` |
+| Wired download (2 runs) | 298 / 359 | 356 / 360 |
+| Router CPU during wired download | mostly 23-54% | 1-3% |
+| 5 GHz down / up | 193 / 202 | 433 / 541 |
+| 2.4 GHz down / up | 104 / 50 | 129 / 70 |
 
-Measured on the same V2 with the same phone in the same spot (2026-12-24, wired PC and 5 GHz phone on the LAN):
-
-| | Standard build | NSS build |
-| --- | --- | --- |
-| Wired → phone | 226 Mbps | 247 Mbps |
-| Phone → wired | 301 Mbps | 329 Mbps |
-| Router CPU | 30–47% | 2–7% |
-
-On both builds the phone limits the wireless speed (250–400 Mbps); the main gain of the NSS build is the low CPU load. Also tested: 14 hours of continuous running with no reboot and steady memory; ECM acceleration still working after firewall reloads; WAN/LAN isolation (broadcast, multicast, IGMP) checked with the switch port counters; 3 reboots; switching between the standard and NSS builds with `sysupgrade`, keeping settings. **PPPoE dial-up was not tested**, and it has only been flashed on a V2 with the stock U-Boot.
-
-V1 NSS build, measured on 2026-12-24 (China Mobile 300M broadband; internet tests are capped by the line): 4-stream wired download 330.7 Mbps at about 6% router CPU (standard build: 355.5 Mbps at about 34%); phone at 2–3 m: 5 GHz 355.61 / 45.15 Mbps, 2.4 GHz 199.75 / 42.98 Mbps. Also tested: more than 11 hours of continuous running with no reboot and steady memory; WAN/LAN isolation (broadcast, multicast, IGMP) checked with the switch port counters; upgrading from the standard build with settings kept. The V1 build has only been flashed on a unit with our own U-Boot.
-
-Notes:
-
-- The NSS build turns off software flow offload and lets ECM accelerate instead. After going back from the NSS build to the standard build, flow offload stays off; turn it on again under Network → Firewall if you want it.
-- The NSS build is meant for a plain LAN bridge and does not support a VLAN-filtering bridge. Use the standard build if you need VLANs.
-- On the V1, WAN and LAN share one 1 Gbps link to the CPU, so gigabit broadband running full speed in both directions at once is limited by that link.
-- The NSS kernel configuration differs from the standard one, so its kmods are a separate set. They are on the same self-hosted repository, and the image already points there.
-
-To build the NSS image:
-
-```sh
-git clone -b nss https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2.git
-cd yongwrt-xiaomi_ax3000v1v2
-bash scripts/build-ra80v2-nss.sh
-```
-
-The script rewrites `feeds.conf` and `.config`, applies the NSS patches and builds. The NSS components come from [qosmio's NSS 12.5 feed](https://github.com/qosmio/nss-packages/tree/0d970dbf0185e3f53709bd803e8a466598023c57), the wireless patches from [qosmio's ath11k NSS work](https://github.com/qosmio/openwrt-ipq/tree/92a2d104145c8d265851c4b388a41bd8e9c21cd9/package/kernel/mac80211/patches/nss); the QCN6122 dual-radio fixes follow [ADCDS's IPQ5018 port](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/blob/492a85d13569cf73f049db4f0a1d00b3e946910b/docs/nss-wifi-validation.md), and the switch 802.1Q tagging follows [ExtremeBoy's YT9215S work](https://github.com/kuncy7/openwrt-nss-edma/pull/72); the QCA8337 tagger comes from [kuncy7's openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma/tree/c3po-tag-8021q).
+**The Wi-Fi numbers are not directly comparable**: the phone had a much stronger signal during the NSS run. The reliable difference is the CPU load.
 
 ## Building
 
-You need a Linux build host with the same prerequisites as ImmortalWrt.
+You need a Linux build host with the same dependencies ImmortalWrt requires.
+
+Normal build:
 
 ```sh
-git clone https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2.git
-cd yongwrt-xiaomi_ax3000v1v2
+git clone https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81.git
+cd yongwrt-redmi_ax3000_ra81
 ./scripts/feeds update -a
 ./scripts/feeds install -a
-cp xiaomi_ax3000v1v2.diffconfig .config
+cp redmi_ax3000_ra81.diffconfig .config
 make defconfig
 make download -j8
 make -j$(nproc) IGNORE_ERRORS=m
 ```
 
-The images land in `bin/targets/qualcommax/ipq50xx/`, one set each for V1 and V2:
+NSS build:
+
+```sh
+git clone -b nss https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81.git yongwrt-redmi_ax3000_ra81-nss
+cd yongwrt-redmi_ax3000_ra81-nss
+bash scripts/build-ra80v2-nss.sh
+```
+
+The NSS script rewrites `feeds.conf` and `.config`, applies the NSS patches and builds.
+
+Images end up in `bin/targets/qualcommax/ipq50xx/`:
 
 - `*-initramfs-uImage.itb`: boot from RAM
-- `*-squashfs-factory-kernel.ubi` + `*-squashfs-factory-rootfs.ubi`: first install
+- `*-squashfs-factory.ubi`: first install from the custom U-Boot web page
 - `*-squashfs-sysupgrade.bin`: upgrade from a running system
 
-About `xiaomi_ax3000v1v2.diffconfig`:
+About the build config:
 
-- It sets `CONFIG_ALL_KMODS`, which builds every kernel module and takes a long time. Remove that line if you only want the firmware images.
-- A few NSS modules fail to build, hence `IGNORE_ERRORS=m`.
-- `CONFIG_KMODS_REPO` points at the author's kernel module feed. Only firmware with exactly the same kernel vermagic (`f0ff71b4…`) can install modules from it. Your own build will usually have a different vermagic: remove the line or point it at your own feed. The publishing script is [scripts/publish-kmods.sh](scripts/publish-kmods.sh).
+- It turns on `CONFIG_ALL_KMODS`, which builds every kernel module and takes a long time. Drop that line if you only want the images.
+- A few optional modules fail to build, which is why `IGNORE_ERRORS=m` is needed.
+- `CONFIG_KMODS_REPO` points at the author's kernel module feed. Only images with the exact same kernel vermagic can install modules from it (`f0ff71b4…` for the normal build, `936e3872…` for NSS). Your own build will usually have a different vermagic: remove that line or point it at your own feed. The publishing script is [scripts/publish-kmods.sh](scripts/publish-kmods.sh).
 
 Feed revisions used for the build:
 
@@ -138,10 +127,10 @@ Feed revisions used for the build:
 
 ## Defaults
 
-- Web/SSH at `192.168.1.1`, user `root`, no password
+- Web admin at `192.168.1.1`, user `root`, no password
 - Hostname `Yongwrt`
-- Wi-Fi has no password by default: set one after flashing
+- Wi-Fi has no password, set one after flashing
 
 ## License
 
-GPL-2.0, like OpenWrt / ImmortalWrt. See [COPYING](COPYING).
+GPL-2.0, as OpenWrt / ImmortalWrt, see [COPYING](COPYING).

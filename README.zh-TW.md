@@ -1,131 +1,120 @@
-![Yongwrt for Xiaomi AX3000 V1 / V2](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
+![Yongwrt for Redmi AX3000 (RA81)](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
 
-# Yongwrt for Xiaomi AX3000 V1 / V2
+# Yongwrt for Redmi AX3000 (RA81)
 
 [简体中文](README.md) | **繁體中文** | [English](README.en.md)
 
-小米 AX3000(RA80 / RA80V2,IPQ5018)的 Yongwrt 韌體原始碼，基於 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 分支(上游提交 `3a0f609352e0`)。原 ImmortalWrt 說明見 [README-ImmortalWrt.md](README-ImmortalWrt.md)。
+紅米 AX3000(RA81,IPQ5018)的 Yongwrt 韌體原始碼，基於 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 分支(上游提交 `3a0f609352e0`)。原 ImmortalWrt 說明見 [README-ImmortalWrt.md](README-ImmortalWrt.md)。
 
 本倉庫只有韌體原始碼，不含 U-Boot。
 
-**韌體下載:<https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/releases/latest>**
+**韌體下載:<https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81/releases/latest>**
 
-**刷機教學:<https://www.getpicion.com/archives/3856>**
+**刷機教學:<https://www.getpicion.com/archives/5106>**
 
-## 先分清 V1 和 V2
+## 先看這裡
 
-V1 和 V2 的交換晶片不同，韌體**不能混刷**。看原廠後台系統版本：型號 **RA80** 是 V1,**RA80V2** 是 V2。
+- 韌體只有**大分區版**(`xiaomi_redmi-ax3000-ubootmod`):系統分區從原廠的 36 MiB 擴到 117.5 MiB。刷之前要先依教學刷入客製 U-Boot 和大分區表，**原廠分區表上不能刷**。
+- 只在**一台 M81 主機板**(ESMT F50D1G41LB 快閃記憶體)上實測過。M79 主機板沒有實機測過。
+- 有普通版和 NSS 版兩種，差別見下文。
+- 刷機前請先備份全部分區。恢復原廠沒有在測試機上實測。
 
-| 項目 | V1(RA80) | V2(RA80V2) |
-| --- | --- | --- |
-| SoC | Qualcomm IPQ5018,2 核 Cortex-A53 | 同左 |
-| 記憶體 / 快閃記憶體 | 256 MiB / 128 MiB NAND | 同左 |
-| 交換晶片 | Qualcomm QCA8337 | Motorcomm YT9215S |
-| 無線 | IPQ5018 2.4 GHz + QCN6122 5 GHz(ath11k) | 同左 |
-| 網路埠 | WAN + LAN1-3,全 Gigabit | 同左 |
-| 燈號 | 系統 / 網路，各有白、黃兩色 | 系統 / 網路，各有白、橙兩色 |
-| 韌體檔名 | `*-xiaomi_ax3000-v1-*` | `*-xiaomi_ax3000-v2-*` |
+| 項目 | 規格 |
+| --- | --- |
+| SoC | Qualcomm IPQ5018,2 核 Cortex-A53,1.0 GHz |
+| 記憶體 / 快閃記憶體 | 256 MiB / 128 MiB NAND |
+| 交換晶片 | Qualcomm QCA8337 |
+| 無線 | IPQ5018 2.4 GHz + QCN6122 5 GHz(ath11k) |
+| 網口 | WAN + LAN1-3,全 Gigabit |
 
 ## 改動
 
-- **裝置支援**:`ipq5018-ax3000.dtsi` 加 `ipq5018-ax3000-v1.dts` / `-v2.dts`,UBI 配置，首次刷入的映像分成 `factory-kernel.ubi` 和 `factory-rootfs.ubi`。
-- **V2 交換晶片**:新增 Motorcomm YT921x DSA 驅動。WAN 單獨走第二條 CPU 通道，不和 LAN 搶頻寬。
-- **交換晶片重置**:裝置樹改用 MDIO 匯流排認得的 `reset-delay-us` / `reset-post-delay-us`,開機時真正重置一次(拉低 10 ms,放開後等 50 ms)。
-- **網路埠和 MAC**:WAN 使用 ART 裡獨立的 MAC 位址，不再和 LAN 共用。V1 的 ART 只有兩個 MAC,所以只取 ART 偏移 0 和 6。
-- **無線**:新增 `ipq-wifi-xiaomi_ax3000-v1` / `-v2` 板級資料，分別取自兩版各自的原廠檔案(兩版功率放大器校準不同，不能互換)。
-- **256 MiB 記憶體**:ath11k 資料通道的環形緩衝區改小;預設開啟 zram 交換。
-- **V1**:修好序列埠腳位和按鍵，加上第四顆燈;兩版的 WAN 燈都跟隨 WAN 埠狀態。
-- **NAND**:OOB 較小的快閃記憶體退回 4-bit ECC(部分新批次 V2 使用的 W25N01GW)。
-- **U-Boot 環境變數**:`fw_printenv` / `fw_setenv` 自動識別環境變數大小。
+- **裝置支援**:RA81(M81 主機板)和小米 AX3000 V1 是同一塊板，裝置樹 `ipq5018-redmi-ax3000-ubootmod.dts` 直接引用 V1 的，只改分區和無線校準名稱。映像定義 `xiaomi_redmi-ax3000-ubootmod`(117.5 MiB rootfs,單一 UBI)。
+- **無線**:新增 `ipq-wifi-xiaomi_redmi-ax3000` 板級資料，取自原廠檔案;校準資料從 ART 讀取。
+- **MAC 位址**:LAN 和 WAN 都用 ART 裡的出廠位址，但**和原廠對調**。寬頻綁定了 MAC 的要留意。
+- **升級**:`sysupgrade` 把單一 UBI 原地寫入大分區;`fw_printenv` / `fw_setenv` 可用。
+- **快閃記憶體**:OOB 只有 64 位元組的晶片自動改用 4-bit ECC。
+- **256 MiB 記憶體**:ath11k 資料通路的環形緩衝區改小;預設開啟 zram 交換。
+- **FullCone NAT**:防火牆重新載入時不再清掉其他模組註冊的連線追蹤通知。修補來自 fabio([#1](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1))。
 - **預設主機名**:Yongwrt。
-- **核心模組來源**:新增 `CONFIG_KMODS_REPO` 選項，映像裡的 kmods 來源指向自建倉庫，見下文。
-- **群播隔離(V2)**:YT9215S 的 IGMP/MLD 封包不再繞過連接埠隔離。之前 LAN 裝置的群播報告會從 WAN 口送出去,WAN 側的群播查詢也會進到 LAN 口。一般的廣播、群播資料本來就是隔離的。
-- **FullCone NAT**:防火牆重新載入時不再清掉其他模組(例如 NSS 的 ECM)註冊的連線追蹤通知。修補來自 fabio([#1](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1))。
+- **核心模組來源**:`CONFIG_KMODS_REPO` 選項讓映像裡的 kmods 來源指向自建倉庫，見下文。
 
-原始碼樹裡還有同一作者其他 qualcommax 機型(AX1800、AX6000、紅米 AX5400、移動 MR3000D-CI 等)的改動。它們和 AX3000 共用核心補丁，所以一起保留。
+原始碼樹裡還有同一作者其他 qualcommax 機型的改動。它們和 RA81 共用核心修補，所以一起保留。
+
+## 普通版和 NSS 版
+
+NSS 版把有線轉發和兩個頻段的無線都交給 IPQ5018 內建的 NSS 網路處理器。原始碼在 [`nss` 分支](https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81/tree/nss),基於 fabio 為小米 AX3000 做的 [NSS 移植](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1)。
+
+| 項目 | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 轉發 | CPU + 核心流量卸載 | NSS 12.5 + ECM |
+| 開機後可用記憶體 | 約 49 MB | 約 33 MB |
+| 韌體檔名 | `*-ubootmod-squashfs-*` | `*-ubootmod-nss-squashfs-*` |
+| 適合 | 求穩、外掛裝得多 | 寬頻快、無線裝置多、想要 CPU 餘量 |
+
+NSS 版注意：
+
+- 它會自動關掉流量卸載，改由 ECM 加速。保留設定刷回普通版後流量卸載仍是關的，需要的話在「網路 → 防火牆」裡重新開啟。
+- 不支援開了 VLAN 過濾的橋接，需要 VLAN 請用普通版。
+- PPPoE 撥號沒有實測。
+- kmod 和普通版不通用，是單獨一套，韌體裡已經設定好。
 
 ## 實測
 
-V1、V2 都已刷入快閃記憶體實測(V2 2026-12-07,V1 2026-12-15),同一條寬頻(約 400/45 Mbps):
+2026-12-25 至 26 日刷進快閃記憶體實測。
 
-| 測速(下載 / 上傳，Mbps) | V1 | V2 |
+- **普通版**:四個網口 Gigabit、雙頻無線、`fw_printenv`、保留設定的 `sysupgrade`、線上軟體來源都正常，連續執行約 10 小時沒有當機。測 2.4 GHz 時手機斷開過兩次，原因未確認。
+- **NSS 版**:有線和雙頻無線都接入 NSS,重新開機、防火牆重新載入正常，沒有當機。**還沒有長時間執行**。
+
+測速條件：中國移動 300M/50M 寬頻;有線是電腦經路由器 NAT 下載;無線是 Nothing Phone 3a 和有線電腦在區域網路互傳，5 GHz 80 MHz、2.4 GHz 20 MHz,各 3 次取平均。
+
+| Mbps | 普通版 | NSS 版 |
 | --- | --- | --- |
-| 有線 | 386.10 / 47.71 | 406.18 / 45.33 |
-| 5 GHz | 202.81 / 45.00(2 公尺處 297.66 / 44.80) | 350.59 / 45.18 |
-| 2.4 GHz | 85.58 / 45.19(2 公尺處 132.34 / 42.60) | 105.45 / 38.80 |
+| 有線下載(2 次) | 298 / 359 | 356 / 360 |
+| 有線下載時路由器 CPU | 大多 23-54% | 1-3% |
+| 5 GHz 下載 / 上傳 | 193 / 202 | 433 / 541 |
+| 2.4 GHz 下載 / 上傳 | 104 / 50 | 129 / 70 |
 
-兩台不是同一天、同一位置測的，無線數據只能大致比較。
-
-驗收項目兩台都通過：拔電冷開機 3 次，每次 WAN 都是 1 Gbps;長按重置鍵 10 秒恢復原廠設定;保留設定 `sysupgrade`。
-
-## NSS 版(選用)
-
-V1 和 V2 都另有一個 NSS 版：有線轉送和兩個頻段的無線都交給 IPQ5018 內建的 NSS 網路處理器，路由器 CPU 幾乎不用工作。V1 和 V2 的 NSS 版同樣**不能混刷**。
-
-原始碼在 [`nss` 分支](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/tree/nss),基於 fabio 提交的 [#1](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1)。在它的基礎上：保留原本的無線預設值(國家碼 CN、5 GHz 80 MHz),拿掉 1200/1296 MHz 超頻,NSS 預留記憶體只在 NSS 版生效。V1 的 QCA8337 交換晶片改用 802.1Q 標籤模式(`qca-8021q`)把各連接埠交給 NSS,標籤驅動移植自 [kuncy7 的 openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma/tree/c3po-tag-8021q)。
-
-| 項目 | 一般版 | NSS 版 |
-| --- | --- | --- |
-| 有線 NAT | 核心轉送 + 軟體 flow offload | NSS 12.5 + ECM 加速，含 PPPoE |
-| 無線 | 核心轉送 | ath11k NSS 卸載(2.4 GHz 和 5 GHz) |
-| 開機後可用記憶體(V2) | 約 45 MiB | 約 35 MiB |
-| 韌體檔名 | `*-xiaomi_ax3000-v1-*`<br>`*-xiaomi_ax3000-v2-*` | `*-xiaomi_ax3000-v1-nss-*`<br>`*-xiaomi_ax3000-v2-nss-*` |
-
-同一台 V2、同一支手機、同一位置實測(2026-12-24,區域網路內有線電腦和 5 GHz 手機互傳):
-
-| | 一般版 | NSS 版 |
-| --- | --- | --- |
-| 有線 → 手機 | 226 Mbps | 247 Mbps |
-| 手機 → 有線 | 301 Mbps | 329 Mbps |
-| 路由器 CPU | 30–47% | 2–7% |
-
-兩版的無線速度都被手機限制住(250–400 Mbps),NSS 版的好處主要是 CPU 佔用低。另外測過：連續運作 14 小時沒有重開、記憶體平穩;防火牆重新載入後 ECM 加速正常;WAN/LAN 隔離(廣播、群播、IGMP)用交換器連接埠計數核對;重開機 3 次;一般版和 NSS 版之間保留設定互刷。**沒測過 PPPoE 撥號**,也只在原廠 U-Boot 的 V2 上刷過。
-
-V1 NSS 版實測(2026-12-24,中國移動 300M 寬頻，外網測速受寬頻上限):有線 4 執行緒下載 330.7 Mbps,路由器 CPU 約 6%(一般版 355.5 Mbps、CPU 約 34%);手機在 2–3 公尺處 5 GHz 355.61 / 45.15 Mbps,2.4 GHz 199.75 / 42.98 Mbps。另外測過：連續運作 11 小時以上沒有重開、記憶體平穩;WAN/LAN 隔離(廣播、群播、IGMP)用交換器連接埠計數核對;一般版保留設定升級到 NSS 版。V1 只在刷了自編 U-Boot 的機器上刷過。
-
-注意:
-
-- NSS 版關掉軟體 flow offload,改由 ECM 加速。從 NSS 版刷回一般版後 flow offload 仍是關的，需要的話在「網路 → 防火牆」裡重新打開。
-- NSS 版適用一般的 LAN 橋接，不支援開了 VLAN 過濾的橋接，需要 VLAN 請用一般版。
-- V1 的 WAN 和 LAN 共用一條到 CPU 的 1 Gbps 通道，千兆寬頻同時跑滿上下行時會受這條通道限制。
-- NSS 版的核心設定和一般版不同,kmod 是獨立一套，同樣放在自建源裡，韌體已經設定好。
-
-編譯 NSS 版:
-
-```sh
-git clone -b nss https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2.git
-cd yongwrt-xiaomi_ax3000v1v2
-bash scripts/build-ra80v2-nss.sh
-```
-
-腳本會改寫 `feeds.conf` 和 `.config`,套上 NSS 修補後編譯。NSS 元件來自 [qosmio 的 NSS 12.5 feed](https://github.com/qosmio/nss-packages/tree/0d970dbf0185e3f53709bd803e8a466598023c57),無線修補來自 [qosmio 的 ath11k NSS 實作](https://github.com/qosmio/openwrt-ipq/tree/92a2d104145c8d265851c4b388a41bd8e9c21cd9/package/kernel/mac80211/patches/nss),QCN6122 雙射頻修正參考 [ADCDS 的 IPQ5018 移植](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/blob/492a85d13569cf73f049db4f0a1d00b3e946910b/docs/nss-wifi-validation.md),交換器 802.1Q 標籤模式參考 [ExtremeBoy 的 YT9215S 實作](https://github.com/kuncy7/openwrt-nss-edma/pull/72),QCA8337 的標籤驅動來自 [kuncy7 的 openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma/tree/c3po-tag-8021q)。
+**無線速度不能直接比較**:測 NSS 版時手機訊號明顯更強。可靠的差別是 CPU 佔用。
 
 ## 編譯
 
 需要 Linux 編譯環境，相依套件和 ImmortalWrt 官方要求相同。
 
+普通版:
+
 ```sh
-git clone https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2.git
-cd yongwrt-xiaomi_ax3000v1v2
+git clone https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81.git
+cd yongwrt-redmi_ax3000_ra81
 ./scripts/feeds update -a
 ./scripts/feeds install -a
-cp xiaomi_ax3000v1v2.diffconfig .config
+cp redmi_ax3000_ra81.diffconfig .config
 make defconfig
 make download -j8
 make -j$(nproc) IGNORE_ERRORS=m
 ```
 
-產物在 `bin/targets/qualcommax/ipq50xx/`,V1 和 V2 各一套:
+NSS 版:
+
+```sh
+git clone -b nss https://github.com/yongnetwork/yongwrt-redmi_ax3000_ra81.git yongwrt-redmi_ax3000_ra81-nss
+cd yongwrt-redmi_ax3000_ra81-nss
+bash scripts/build-ra80v2-nss.sh
+```
+
+NSS 腳本會改寫 `feeds.conf` 和 `.config`,打上 NSS 修補後編譯。
+
+產物在 `bin/targets/qualcommax/ipq50xx/`:
 
 - `*-initramfs-uImage.itb`:記憶體開機用
-- `*-squashfs-factory-kernel.ubi` + `*-squashfs-factory-rootfs.ubi`:首次刷入用
-- `*-squashfs-sysupgrade.bin`:在系統內升級用
+- `*-squashfs-factory.ubi`:在客製 U-Boot 網頁裡首次刷入用
+- `*-squashfs-sysupgrade.bin`:在系統裡升級用
 
-關於 `xiaomi_ax3000v1v2.diffconfig`:
+關於編譯設定:
 
-- 它開了 `CONFIG_ALL_KMODS`,會把全部核心模組都編出來，耗時很長。只想要韌體映像的話，刪掉這一行。
-- 有幾個 NSS 相關模組編譯不過，所以要加 `IGNORE_ERRORS=m` 跳過。
-- `CONFIG_KMODS_REPO` 指向作者發布的核心模組來源。只有核心 vermagic 完全一致的韌體(`f0ff71b4…`)才能安裝那裡的模組。自己編的韌體 vermagic 通常不同，請刪掉這一行，或改成你自己的來源。發布腳本是 [scripts/publish-kmods.sh](scripts/publish-kmods.sh)。
+- 開了 `CONFIG_ALL_KMODS`,會把全部核心模組都編出來，耗時很長。只想要韌體映像的話，刪掉這一行。
+- 有幾個選用模組編譯不過，所以要加 `IGNORE_ERRORS=m` 跳過。
+- `CONFIG_KMODS_REPO` 指向作者發布的核心模組來源。只有核心 vermagic 完全一致的韌體才能裝那裡的模組(普通版 `f0ff71b4…`,NSS 版 `936e3872…`)。自己編的韌體 vermagic 一般不同，請刪掉這一行，或改成你自己的來源。發布腳本是 [scripts/publish-kmods.sh](scripts/publish-kmods.sh)。
 
 當時編譯用的 feeds 版本:
 
