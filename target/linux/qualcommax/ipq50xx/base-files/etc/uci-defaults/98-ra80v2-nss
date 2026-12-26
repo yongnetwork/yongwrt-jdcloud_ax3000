@@ -6,7 +6,7 @@
 . /lib/functions.sh
 
 case "$(board_name 2>/dev/null)" in
-xiaomi,ax3000-v1|xiaomi,ax3000-v2) ;;
+xiaomi,ax3000-v1|xiaomi,ax3000-v2|xiaomi,redmi-ax3000-ubootmod) ;;
 *) exit 0 ;;
 esac
 [ -f /etc/modules.d/32-qca-nss-drv ] || exit 0

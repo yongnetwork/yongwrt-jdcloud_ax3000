@@ -278,6 +278,31 @@ define Device/xiaomi_redmi-ax5400-ubootmod
 endef
 TARGET_DEVICES += xiaomi_redmi-ax5400-ubootmod
 
+# Goes with the rewritten partition table that comes with the replacement
+# U-Boot: one 117.5 MiB UBI from the end of crash_syslog to the end of the
+# flash, holding kernel, rootfs and rootfs_data.
+define Device/xiaomi_redmi-ax3000-ubootmod
+	$(call Device/FitImageLzma)
+	$(call Device/UbiFit)
+	SOC := ipq5018
+	DEVICE_VENDOR := Xiaomi
+	DEVICE_MODEL := Redmi AX3000 (RA81)
+	DEVICE_VARIANT := (U-Boot mod)
+	DEVICE_DTS := ipq5018-redmi-ax3000-ubootmod
+	DEVICE_DTS_CONFIG := config@mp02.1
+	BLOCKSIZE := 128k
+	PAGESIZE := 2048
+	NAND_SIZE := 128m
+	DEVICE_PACKAGES := \
+		ath11k-firmware-ipq5018-qcn6122 \
+		ipq-wifi-xiaomi_redmi-ax3000 \
+		kmod-ath11k-ahb \
+		kmod-qca-nss-dp \
+		kmod-dsa-qca8k \
+		kmod-mtd-rw
+endef
+TARGET_DEVICES += xiaomi_redmi-ax3000-ubootmod
+
 define Device/xiaomi_ax3000-v1
 	$(call Device/FitImageLzma)
 	$(call Device/UbiFit)

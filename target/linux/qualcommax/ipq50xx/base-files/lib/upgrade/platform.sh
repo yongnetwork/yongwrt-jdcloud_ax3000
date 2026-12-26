@@ -285,6 +285,7 @@ platform_do_upgrade() {
 		nand_do_upgrade "$1"
 		;;
 	xiaomi,ax6000-ubootmod|\
+	xiaomi,redmi-ax3000-ubootmod|\
 	xiaomi,redmi-ax5400-ubootmod)
 		# The rewritten partition table leaves one UBI over the whole
 		# flash, with kernel, rootfs and rootfs_data as volumes in it.

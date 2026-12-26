@@ -29,7 +29,8 @@ ipq50xx_setup_interfaces()
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
 		;;
 	xiaomi,ax3000-v1|\
-	xiaomi,ax3000-v2)
+	xiaomi,ax3000-v2|\
+	xiaomi,redmi-ax3000-ubootmod)
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
 		# Every switch port sits behind the eth1 conduit and would
 		# inherit the LAN address; stock gives the WAN its own. Use

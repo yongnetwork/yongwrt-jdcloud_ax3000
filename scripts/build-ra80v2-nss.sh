@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Redmi AX3000 (RA81) by default; DIFFCONFIG=xiaomi_ax3000v2-nss.diffconfig builds
+# the Xiaomi AX3000 V1 and V2 images instead.
+diffconfig="${DIFFCONFIG:-xiaomi_redmi-ax3000-nss.diffconfig}"
+
 if (($# > 1)); then
 	printf 'Usage: %s [--configure-only]\n' "$0" >&2
 	exit 2
@@ -36,7 +40,7 @@ done
 
 chmod +x target/linux/qualcommax/ipq50xx/base-files/etc/init.d/ra80v2-nss \
 	target/linux/qualcommax/ipq50xx/base-files/etc/uci-defaults/98-ra80v2-nss
-cp xiaomi_ax3000v2-nss.diffconfig .config
+cp "$diffconfig" .config
 make defconfig
 for forbidden in PACKAGE_kmod-nf-flow PACKAGE_kmod-nft-offload; do
 	if grep -Fxq "CONFIG_$forbidden=y" .config; then
@@ -44,8 +48,12 @@ for forbidden in PACKAGE_kmod-nf-flow PACKAGE_kmod-nft-offload; do
 		exit 1
 	fi
 done
-for option in TARGET_DEVICE_qualcommax_ipq50xx_DEVICE_xiaomi_ax3000-v1 \
-		TARGET_DEVICE_qualcommax_ipq50xx_DEVICE_xiaomi_ax3000-v2 \
+devices=$(sed -n 's/^CONFIG_\(TARGET_DEVICE_.*\)=y$/\1/p' "$diffconfig")
+[ -n "$devices" ] || {
+	printf 'No device selected in %s\n' "$diffconfig" >&2
+	exit 1
+}
+for option in $devices \
 		PACKAGE_kmod-qca-nss-dp PACKAGE_kmod-qca-nss-drv \
 		PACKAGE_kmod-qca-nss-ecm PACKAGE_kmod-qca-nss-drv-pppoe \
 		PACKAGE_nss-firmware-ipq50xx NSS_FIRMWARE_VERSION_12_5 NSS_MEM_PROFILE_LOW \

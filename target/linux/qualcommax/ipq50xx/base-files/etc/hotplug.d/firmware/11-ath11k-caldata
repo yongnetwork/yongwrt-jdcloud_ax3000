@@ -48,6 +48,7 @@ case "$FIRMWARE" in
 		ath11k_set_macflag
 		;;
 	xiaomi,ax3000-v1|\
+	xiaomi,redmi-ax3000-ubootmod|\
 	xiaomi,ax3000-v2|\
 	xiaomi,mi-router-ax3000t-v2)
 		caldata_extract "0:ART" 0x1000 0x20000
@@ -106,6 +107,7 @@ case "$FIRMWARE" in
 		ath11k_set_macflag
 		;;
 	xiaomi,ax3000-v1|\
+	xiaomi,redmi-ax3000-ubootmod|\
 	xiaomi,ax3000-v2|\
 	xiaomi,mi-router-ax3000t-v2)
 		caldata_extract "0:ART" 0x26800 0x20000
