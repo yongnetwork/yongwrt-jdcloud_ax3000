@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+
+/* The Redmi AX3000 (RA81) is the Xiaomi AX3000 v1 board under another name:
+ * the AP-MP02.1 tree in its stock kernel is identical to the v1's, and so are
+ * the partition table and everything up to the CDT. Only the radio
+ * calibration in the stock board files differs.
+ *
+ * This is the variant for the stock U-Boot and the stock partition table.
+ */
+#include "ipq5018-ax3000-v1.dts"
+
+/ {
+	model = "Redmi AX3000";
+	compatible = "xiaomi,redmi-ax3000", "qcom,ipq5018";
+};
+
+&wifi {
+	qcom,ath11k-calibration-variant = "Redmi-AX3000";
+};
+
+&wifi1 {
+	qcom,ath11k-calibration-variant = "Redmi-AX3000";
+};

@@ -1,93 +1,150 @@
-<img src="https://avatars.githubusercontent.com/u/53193414?s=200&v=4" alt="logo" width="200" height="200" align="right">
+![Yongwrt for JDCloud AX3000](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
 
-# Project ImmortalWrt
+# Yongwrt for JDCloud AX3000 (RE-OS-03U / RE-CS-03)
 
-ImmortalWrt is a fork of [OpenWrt](https://openwrt.org), with more packages ported, more devices supported, default optimized profiles and localization modifications for mainland China users.<br/>
-Compared to upstream, we allow to use (non-upstreamable) modifications/hacks to provide better feature/performance/support.
+**简体中文** | [繁體中文](README.zh-TW.md) | [English](README.en.md)
 
-Default login address: http://192.168.1.1 or http://immortalwrt.lan, username: __root__, password: _none_.
+京东云无线宝 AX3000(哪吒 RE-OS-03U / 后羿 RE-CS-03,IPQ5018)的 Yongwrt 固件源码，基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 分支(上游提交 `3a0f609352e0`)。原 ImmortalWrt 说明见 [README-ImmortalWrt.md](README-ImmortalWrt.md)。
 
-## Download
-Built firmware images are available for many architectures and come with a package selection to be used as WiFi home router. To quickly find a factory image usable to migrate from a vendor stock firmware to ImmortalWrt, try the *Firmware Selector*.
+本仓库只有固件源码，不含 U-Boot 和分区表。
 
-- [ImmortalWrt Firmware Selector](https://firmware-selector.immortalwrt.org/)
+**固件下载:<https://github.com/yongnetwork/yongwrt-jdcloud_ax3000/releases/latest>**
 
-If your device is supported, please follow the **Info** link to see install instructions or consult the support resources listed below.
+**刷机教程:<https://www.getpicion.com/archives/5056>**
 
-## Development
-To build your own firmware you need a GNU/Linux, BSD or macOS system (case sensitive filesystem required). Cygwin is unsupported because of the lack of a case sensitive file system.<br/>
+## 先看这里
 
-  ### Requirements
-  To build with this project, Debian 11 is preferred. And you need use the CPU based on AMD64 architecture, with at least 4GB RAM and 25 GB available disk space. Make sure the __Internet__ is accessible.
+- **只适合 AP-MP03.5-C2 主板、64 GB eMMC 的机器。** 另有一种哪吒是 AP-MP03.3-C2 主板，网口接法和无线参数都不同，**不能刷**。以主板为准，外壳型号不算数。在原厂系统的 SSH 里运行 `cat /proc/device-tree/model`,显示 `AP-MP03.5-C2` 才能刷。
+- 固件只有**大分区版**(`jdcloud_ax3000-ubootmod`):系统分区从原厂的 60 MiB 扩到 1912 MiB。刷之前要先按教程刷入定制 U-Boot 和大分区表，**原厂分区表上不能刷**。
+- 只在**一台哪吒(RE-OS-03U)**上实测过。后羿(RE-CS-03)用的是同一块主板，没有真机测过。
+- 有普通版和 NSS 版两种，区别见下文。
+- 刷机前请先备份全部分区。ART 分区每台机器独有，丢了无法找回。
+- 这款机器的备用 U-Boot 分区是空的，写 U-Boot 时断电只能拆机救。
 
-  The following tools are needed to compile ImmortalWrt, the package names vary between distributions.
+| 项目 | 参数 |
+| --- | --- |
+| SoC | Qualcomm IPQ5018,2 核 Cortex-A53,1.0 GHz |
+| 内存 / 闪存 | 512 MiB / 64 GB eMMC |
+| 交换芯片 | Qualcomm QCA8337 |
+| 无线 | IPQ5018 2.4 GHz + QCN6122 5 GHz(ath11k) |
+| 网口 | WAN + LAN1-3,全千兆 |
 
-  - Here is an example for Debian/Ubuntu users:<br/>
-    - Method 1:
-      <details>
-        <summary>Setup dependencies via APT</summary>
+## 改动
 
-        ```bash
-        sudo apt update -y
-        sudo apt full-upgrade -y
-        sudo apt install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
-          bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib \
-          g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
-          libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
-          libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano \
-          ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
-          python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
-          upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-        ```
-      </details>
-    - Method 2:
-      ```bash
-      sudo bash -c 'bash <(curl -s https://build-scripts.immortalwrt.org/init_build_environment.sh)'
-      ```
+- **设备支持**:新增设备树 `ipq5018-jdcloud-ax3000-ubootmod.dts` 和镜像定义 `jdcloud_ax3000-ubootmod`。包含 eMMC、三色状态灯、reset 键和 joylink 键(作 WPS 键)。
+- **分区**:内核在 12 MiB 的 `0:HLOS`,系统在 1912 MiB 的 `rootfs`,装插件的空间约 1.8 GB。约 55 GB 的 `storage` 分区位置不变，开机自动挂载到 `/mnt/mmcblk0p20`。
+- **无线**:新增 `ipq-wifi-jdcloud_ax3000` 板级数据，取自原厂文件;校准数据从 ART 读取。
+- **MAC 地址**:WAN 和 LAN 都用 ART 里的出厂地址，和原厂一致。
+- **升级**:`sysupgrade` 直接写入两个分区，支持保留配置。
+- **预装**:Argon 主题(默认)、[iStore](https://github.com/istoreos/istore) 应用商店(`package/istore/`,提交 `326d21c5a924`,没有改动)、`lsblk`、`xz-utils`。软件源用北大镜像。
+- **默认主机名**:Yongwrt。
+- **内核模块源**:`CONFIG_KMODS_REPO` 选项让镜像里的 kmods 源指向自建仓库，见下文。
 
-  Note:
-  - Do everything as an unprivileged user, not root, without sudo.
-  - Using CPUs based on other architectures should be fine to compile ImmortalWrt, but more hacks are needed - No warranty at all.
-  - You must __not__ have spaces or non-ascii characters in PATH or in the work folders on the drive.
-  - If you're using Windows Subsystem for Linux (or WSL), removing Windows folders from PATH is required, please see [Build system setup WSL](https://openwrt.org/docs/guide-developer/build-system/wsl) documentation.
-  - Using macOS as the host build OS is __not__ recommended. No warranty at all. You can get tips from [Build system setup macOS](https://openwrt.org/docs/guide-developer/build-system/buildroot.exigence.macosx) documentation.
-  - For more details, please see [Build system setup](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem) documentation.
+源码树里还有同一作者其他 qualcommax 机型的改动。它们和这款机器共用内核补丁，所以一起保留。
 
-  ### Quickstart
-  1. Run `git clone -b <branch> --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt` to clone the source code.
-  2. Run `cd immortalwrt` to enter source directory.
-  3. Run `./scripts/feeds update -a` to obtain all the latest package definitions defined in feeds.conf / feeds.conf.default
-  4. Run `./scripts/feeds install -a` to install symlinks for all obtained packages into package/feeds/
-  5. Run `make menuconfig` to select your preferred configuration for the toolchain, target system & firmware packages.
-  6. Run `make` to build your firmware. This will download all sources, build the cross-compile toolchain and then cross-compile the GNU/Linux kernel & all chosen applications for your target system.
+## 普通版和 NSS 版
 
-  ### Related Repositories
-  The main repository uses multiple sub-repositories to manage packages of different categories. All packages are installed via the OpenWrt package manager called opkg. If you're looking to develop the web interface or port packages to ImmortalWrt, please find the fitting repository below.
-  - [LuCI Web Interface](https://github.com/immortalwrt/luci): Modern and modular interface to control the device via a web browser.
-  - [ImmortalWrt Packages](https://github.com/immortalwrt/packages): Community repository of ported packages.
-  - [OpenWrt Routing](https://github.com/openwrt/routing): Packages specifically focused on (mesh) routing.
-  - [OpenWrt Video](https://github.com/openwrt/video): Packages specifically focused on display servers and clients (Xorg and Wayland).
+NSS 版把有线转发和两个频段的无线都交给 IPQ5018 自带的 NSS 网络处理器。源码在 [`nss` 分支](https://github.com/yongnetwork/yongwrt-jdcloud_ax3000/tree/nss),基于 fabio 给小米 AX3000 做的 [NSS 移植](https://github.com/yongnetwork/yongwrt-xiaomi_ax3000v1v2/pull/1)。
 
-## Support Information
-For a list of supported devices see the [OpenWrt Hardware Database](https://openwrt.org/supported_devices)
-  ### Documentation
-  - [Quick Start Guide](https://openwrt.org/docs/guide-quick-start/start)
-  - [User Guide](https://openwrt.org/docs/guide-user/start)
-  - [Developer Documentation](https://openwrt.org/docs/guide-developer/start)
-  - [Technical Reference](https://openwrt.org/docs/techref/start)
+| 项目 | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 转发 | CPU + 内核流量卸载 | NSS 12.5 + ECM |
+| 系统可用的总内存 | 431 MB | 423 MB |
+| 固件文件名 | `*-ubootmod-squashfs-*` | `*-ubootmod-nss-squashfs-*` |
+| 适合 | 300M 左右的宽带、日常上网 | 宽带快、无线设备多、想要 CPU 余量 |
 
-  ### Support Community
-  - Support Chat: group [@ctcgfw_openwrt_discuss](https://t.me/ctcgfw_openwrt_discuss) on [Telegram](https://telegram.org/).
-  - Support Chat: group [#immortalwrt](https://matrix.to/#/#immortalwrt:matrix.org) on [Matrix](https://matrix.org/).
+NSS 版注意：
 
-## License
-ImmortalWrt is licensed under [GPL-2.0-only](https://spdx.org/licenses/GPL-2.0-only.html).
+- 它会自动关掉流量卸载，改由 ECM 加速。普通版和 NSS 版互换时，建议不保留配置。
+- 不支持开了 VLAN 过滤的网桥，需要 VLAN 请用普通版。
+- PPPoE 拨号没有实测。
+- kmod 和普通版不通用，是单独一套，固件里已经配好。
 
-## Acknowledgements
-<table>
-  <tr>
-    <td><a href="https://dlercloud.com/"><img src="https://user-images.githubusercontent.com/22235437/111103249-f9ec6e00-8588-11eb-9bfc-67cc55574555.png" width="183" height="52" border="0" alt="Dler Cloud"></a></td>
-    <td><a href="https://www.jetbrains.com/"><img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_square.png" width="120" height="120" border="0" alt="JetBrains Black Box Logo logo"></a></td>
-    <td><a href="https://sourceforge.net/"><img src="https://sourceforge.net/sflogo.php?type=17&group_id=3663829" alt="SourceForge" width=200></a></td>
-  </tr>
-</table>
+## 实测
+
+2026-12-29 至 30 日在一台 AP-MP03.5-C2 主板的机器上刷进闪存实测，两版都通过：
+
+- 在定制 U-Boot 网页刷入，从闪存启动，WAN 上网，双频无线发射
+- 系统内升级:NSS 版保留配置升级，NSS 版换普通版(不保留配置)
+- 从 iStore 安装 Lucky 和 DiskMan,页面能打开，重启后还在;在线安装 kmod
+- 恢复原厂系统和原厂分区表
+
+测速条件：中国移动 300M/50M 宽带;有线是电脑经路由器 NAT 下载;无线是 Nothing Phone 3a 和有线电脑在局域网互传，5 GHz 80 MHz、2.4 GHz 20 MHz,两版测试时信号强度接近，各 3 次取平均。
+
+| Mbps | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 有线下载 | 351 | 361 |
+| 有线下载时路由器 CPU | 47% | 2% |
+| 5 GHz 下载 / 上传 | 310 / 400 | 678 / 662 |
+| 2.4 GHz 下载 / 上传 | 80 / 81 | 166 / 124 |
+
+有线速度受宽带限制，不是路由器的上限。上表和下面的连续运行，测的是加入 Argon 和 iStore 之前的版本;加入后内核没有变，有线下载复测为 352 / 351。
+
+连续运行：普通版 15 分钟、NSS 版 30 分钟，其中各满载 10 分钟，没有报错和重启。**没有测过**几天以上的长时间运行、PPPoE 拨号和后羿真机。
+
+## 关于 iStore
+
+- 菜单「iStore」,要先联网。应用来自 iStore 自己的服务器，不由本仓库维护;依赖的软件包来自 ImmortalWrt 源。
+- iStore 会用网口 MAC 地址的 MD5 生成设备标识，存在 `/etc/.app_store.id`,它的网页可以读取。
+- 装完 Aria2 点「打开」会提示找不到页面，请从左侧菜单「NAS」→「Aria2」进入。
+- 下载、Docker 这类占空间的应用，数据目录请设到 `/mnt/mmcblk0p20`。
+- 系统内升级后，自己装的应用要重装。
+
+## 编译
+
+需要 Linux 编译环境，依赖和 ImmortalWrt 官方要求相同。
+
+普通版:
+
+```sh
+git clone https://github.com/yongnetwork/yongwrt-jdcloud_ax3000.git
+cd yongwrt-jdcloud_ax3000
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp jdcloud_ax3000.diffconfig .config
+make defconfig
+make download -j8
+make -j$(nproc) IGNORE_ERRORS="n m"
+```
+
+NSS 版:
+
+```sh
+git clone -b nss https://github.com/yongnetwork/yongwrt-jdcloud_ax3000.git yongwrt-jdcloud_ax3000-nss
+cd yongwrt-jdcloud_ax3000-nss
+bash scripts/build-ra80v2-nss.sh
+```
+
+NSS 脚本会改写 `feeds.conf` 和 `.config`,打上 NSS 补丁后编译。
+
+产物在 `bin/targets/qualcommax/ipq50xx/`:
+
+- `*-initramfs-uImage.itb`:内存启动用
+- `*-squashfs-factory.bin`:在定制 U-Boot 网页里首次刷入用
+- `*-squashfs-sysupgrade.bin`:在系统里升级用
+
+关于编译配置:
+
+- 开了 `CONFIG_ALL_KMODS`,会把全部内核模块都编出来，耗时很长。只想要固件镜像的话，删掉这一行。
+- 有几个可选模块编译不过，所以要加 `IGNORE_ERRORS` 跳过。
+- `CONFIG_KMODS_REPO` 指向作者发布的内核模块源。只有内核 vermagic 完全一致的固件才能装那里的模块(普通版 `f0ff71b4…`,NSS 版 `936e3872…`)。自己编的固件 vermagic 一般不同，请删掉这一行，或者改成你自己的源。发布脚本是 [scripts/publish-kmods.sh](scripts/publish-kmods.sh)。
+
+当时编译用的 feeds 版本:
+
+| feed | 提交 |
+| --- | --- |
+| packages | `84bd86384928` |
+| luci | `d6167ea0645c` |
+| routing | `cc66db23430a` |
+| telephony | `2618106d5846` |
+| nss_packages(只有 NSS 版) | `0d970dbf0185` |
+
+## 默认设置
+
+- 管理地址 `192.168.1.1`,用户 `root`,无密码
+- 主机名 `Yongwrt`
+- Wi-Fi 默认开启，**没有密码**,刷完请马上设置
+
+## 许可
+
+和 OpenWrt / ImmortalWrt 一样，以 GPL-2.0 发布，见 [COPYING](COPYING)。iStore 来自 [istoreos/istore](https://github.com/istoreos/istore),许可见 [package/istore/LICENSE](package/istore/LICENSE)。
