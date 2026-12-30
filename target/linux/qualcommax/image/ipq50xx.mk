@@ -122,6 +122,27 @@ define Device/iodata_wn-dax3000gr
 endef
 TARGET_DEVICES += iodata_wn-dax3000gr
 
+# Needs the rewritten GPT (flashed from the replacement U-Boot's web page)
+# with a 12 MiB 0:HLOS and one 1912 MiB rootfs. That web page takes the
+# factory image as kernel FIT + squashfs, the latter on a 512 KiB boundary;
+# 6 MiB is where the stock layout has it.
+define Device/jdcloud_ax3000-ubootmod
+	$(call Device/FitImageLzma)
+	$(call Device/EmmcImage)
+	DEVICE_VENDOR := JDCloud
+	DEVICE_MODEL := AX3000
+	DEVICE_VARIANT := (U-Boot mod)
+	DEVICE_DTS := ipq5018-jdcloud-ax3000-ubootmod
+	DEVICE_DTS_CONFIG := config@mp03.5-c2
+	SOC := ipq5018
+	KERNEL_SIZE := 12288k
+	IMAGE/factory.bin := append-kernel | pad-to 6144k | append-rootfs | pad-rootfs | pad-to 64k
+	DEVICE_PACKAGES := ath11k-firmware-ipq5018-qcn6122 \
+		ipq-wifi-jdcloud_ax3000 kmod-ath11k-ahb kmod-qca-nss-dp \
+		kmod-dsa-qca8k kmod-fs-f2fs f2fs-tools
+endef
+TARGET_DEVICES += jdcloud_ax3000-ubootmod
+
 define Device/linksys_ipq50xx_mx_base
 	$(call Device/FitImageLzma)
 	DEVICE_VENDOR := Linksys

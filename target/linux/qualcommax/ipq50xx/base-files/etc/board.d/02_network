@@ -39,6 +39,11 @@ ipq50xx_setup_interfaces()
 		# ART holds just two and leaves offset 12 erased.
 		ucidef_set_interface_macaddr "wan" "$(mtd_get_mac_binary "0:ART" 6)"
 		;;
+	jdcloud,ax3000-ubootmod)
+		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
+		ucidef_set_interface_macaddr "lan" "$(mmc_get_mac_binary "0:ART" 6)"
+		ucidef_set_interface_macaddr "wan" "$(mmc_get_mac_binary "0:ART" 0)"
+		;;
 	linksys,mx6200|\
 	yuncore,ax830|\
 	yuncore,ax850)

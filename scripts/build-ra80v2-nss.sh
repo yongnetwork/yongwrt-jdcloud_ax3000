@@ -3,9 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Redmi AX3000 (RA81) by default; DIFFCONFIG=xiaomi_ax3000v2-nss.diffconfig builds
-# the Xiaomi AX3000 V1 and V2 images instead.
-diffconfig="${DIFFCONFIG:-xiaomi_redmi-ax3000-nss.diffconfig}"
+# JDCloud AX3000 by default. DIFFCONFIG=xiaomi_redmi-ax3000-nss.diffconfig builds the
+# Redmi AX3000 (RA81) image and DIFFCONFIG=xiaomi_ax3000v2-nss.diffconfig the Xiaomi
+# AX3000 V1 and V2 images instead.
+diffconfig="${DIFFCONFIG:-jdcloud_ax3000-nss.diffconfig}"
 
 if (($# > 1)); then
 	printf 'Usage: %s [--configure-only]\n' "$0" >&2

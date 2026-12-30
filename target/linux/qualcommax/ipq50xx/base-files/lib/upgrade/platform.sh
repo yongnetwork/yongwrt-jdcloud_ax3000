@@ -212,6 +212,13 @@ platform_do_upgrade() {
 	glinet,gl-b3000)
 		glinet_do_upgrade "$1"
 		;;
+	jdcloud,ax3000-ubootmod)
+		# One slot only in the rewritten GPT. No CI_DATAPART: the
+		# overlay follows the squashfs in the rootfs partition.
+		CI_KERNPART="0:HLOS"
+		CI_ROOTPART="rootfs"
+		emmc_do_upgrade "$1"
+		;;
 	linksys,mr5500|\
 	linksys,mx2000|\
 	linksys,mx5500|\
@@ -306,6 +313,14 @@ platform_do_upgrade() {
 		;;
 	*)
 		default_do_upgrade "$1"
+		;;
+	esac
+}
+
+platform_copy_config() {
+	case "$(board_name)" in
+	jdcloud,ax3000-ubootmod)
+		emmc_copy_config
 		;;
 	esac
 }
