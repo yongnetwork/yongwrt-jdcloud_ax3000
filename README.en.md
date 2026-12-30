@@ -14,7 +14,7 @@ This repository holds the firmware source only. It does not include U-Boot or th
 
 ## Read this first
 
-- **Only for units with the AP-MP03.5-C2 board and 64 GB of eMMC.** Some Nezha units have an AP-MP03.3-C2 board with different port wiring and Wi-Fi data: **do not flash those**. Go by the board, not by the model on the case. Run `cat /proc/device-tree/model` over SSH on the stock system and only continue if it shows `AP-MP03.5-C2`.
+- **Only for units with the AP-MP03.5-C2 board and 64 GB of eMMC.** Go by the board, not by the model on the case. Run `cat /proc/device-tree/model` over SSH on the stock system and only continue if it shows `AP-MP03.5-C2`.
 - There is only a **big-partition build** (`jdcloud_ax3000-ubootmod`): the system partition grows from the stock 60 MiB to 1912 MiB. Flash the custom U-Boot and the big partition table from the guide first. **It cannot be flashed on the stock partition table.**
 - Tested on **one Nezha (RE-OS-03U)**. The Houyi (RE-CS-03) uses the same board but has not been tested.
 - There is a normal build and an NSS build, see below.
